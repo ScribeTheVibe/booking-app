@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(BookingController.class)
 @Import({SecurityConfig.class, JwtConfig.class, SecurityCurrentUserProvider.class})
+@ActiveProfiles("test")
 class BookingSecurityTest {
 
     @Autowired
@@ -69,7 +71,33 @@ class BookingSecurityTest {
     }
 
     @Test
-    void productionPostsRetainCsrfProtection() throws Exception {
+    void availabilityIsPublic() throws Exception {
+        when(service.findAvailability(anyList(), any(), any())).thenReturn(List.of());
+        mvc.perform(post("/api/bookings/availability")
+                        .contentType("application/json")
+                        .content("""
+                                {"items":[{"resourceId":1,"quantity":1}],
+                                 "fromDate":"2030-01-04","toDate":"2030-01-05"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+        verify(service).findAvailability(anyList(), any(), any());
+    }
+
+    @Test
+    void nonDevCorsAllowsConfiguredFrontendPreflight() throws Exception {
+        mvc.perform(options("/api/bookings")
+                        .header("Origin", "http://localhost:5500")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5500"))
+                .andExpect(header().string("Access-Control-Allow-Methods", org.hamcrest.Matchers.containsString("POST")))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+    }
+
+    @Test
+    void bearerApiDoesNotRequireCsrfToken() throws Exception {
         mvc.perform(post("/api/bookings").with(authentication(
                         UsernamePasswordAuthenticationToken.authenticated(new BookingPrincipal(7L), null, List.of())))
                         .contentType("application/json").content("{}"))

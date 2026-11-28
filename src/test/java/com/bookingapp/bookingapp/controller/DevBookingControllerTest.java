@@ -71,6 +71,17 @@ class DevBookingControllerTest {
     }
 
     @Test
+    void devCorsAllowsConfiguredFrontendPreflightWithoutCredentials() throws Exception {
+        mvc.perform(options("/api/bookings")
+                        .header("Origin", "http://localhost:5500")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5500"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+    }
+
+    @Test
     void scopesDetailToCallerAndHidesOtherUsersBookings() throws Exception {
         when(service.getMyBooking(12L, 7L)).thenThrow(new EntityNotFoundException("Booking not found"));
         mvc.perform(get("/api/bookings/12").header("X-Dev-User-Id", "7"))
