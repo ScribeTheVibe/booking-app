@@ -25,6 +25,7 @@ public class BookingMapper {
         List<BookingResponse.Item> items = booking.getItems().stream().map(this::toItem).toList();
         return new BookingResponse(
                 booking.getId(),
+                booking.getUser().getId(),
                 booking.getDate(),
                 booking.getSession(),
                 booking.numberOfPeople(),
@@ -37,7 +38,7 @@ public class BookingMapper {
         Clock asOf = asOf();
         return bookings.stream()
                 .map(b -> new BookingSummaryResponse(
-                        b.getId(), b.getDate(), b.getSession(), b.numberOfPeople(),
+                        b.getId(), b.getUser().getId(), b.getDate(), b.getSession(), b.numberOfPeople(),
                         b.effectiveStatus(asOf)))
                 .toList();
     }
