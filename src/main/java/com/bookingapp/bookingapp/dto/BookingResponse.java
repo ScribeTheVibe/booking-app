@@ -11,6 +11,7 @@ import java.util.List;
 /** Detail view. {@code status} is the customer-visible (effective) status, not the stored one. */
 public record BookingResponse(
         Long id,
+        Long userId,
         LocalDate date,
         Session session,
         int numberOfPeople,
